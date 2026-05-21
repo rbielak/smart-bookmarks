@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Tags Server Grabber",
+  "version": "1.0",
+  "description": "Send current URL to Tags Server",
+  "permissions": [
+    "tabs",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "http://localhost:5001/*"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  }
+}

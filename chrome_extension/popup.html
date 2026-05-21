@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Tags Grabber</title>
+  <style>
+    body {
+      width: 250px;
+      padding: 10px;
+      font-family: sans-serif;
+    }
+    #status {
+      margin-top: 10px;
+      font-size: 0.9em;
+      word-wrap: break-word;
+    }
+    button {
+      width: 100%;
+      padding: 8px;
+      cursor: pointer;
+      margin-top: 5px;
+    }
+    input {
+      width: 100%;
+      padding: 8px;
+      box-sizing: border-box;
+      margin-top: 10px;
+    }
+    #searchResults {
+      margin-top: 10px;
+      font-size: 0.85em;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    #searchResults ul {
+      padding-left: 15px;
+      margin: 5px 0;
+    }
+    #searchResults li {
+      margin-bottom: 5px;
+    }
+    hr {
+      margin: 15px 0;
+      border: 0;
+      border-top: 1px solid #ccc;
+    }
+  </style>
+</head>
+<body>
+  <h3>Tags Server</h3>
+  <button id="grabBtn">Tag Current Page</button>
+  <hr>
+  <input type="text" id="searchInput" placeholder="Search by tag...">
+  <button id="searchBtn">Search</button>
+  <div id="status"></div>
+  <div id="searchResults"></div>
+  <script src="popup.js"></script>
+</body>
+</html>
