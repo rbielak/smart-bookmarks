@@ -47,7 +47,7 @@ class Storage:
         # Clean tags: lowercase and keep only alphanumeric characters
         cleaned_tags = []
         for tag in tags:
-            cleaned = re.sub(r'[^a-zA-Z0-9]', '', tag.lower())
+            cleaned = self.cleanup_tag(tag)
             if cleaned:
                 cleaned_tags.append(cleaned)
         
@@ -70,6 +70,9 @@ class Storage:
         ''', data)
         self.conn.commit()
 
+    def cleanup_tag(self, tag: str) -> str:
+        return re.sub(r'[^a-zA-Z0-9]', '', tag.lower())
+
     def get_all(self):
         """Returns all entries in the database."""
         cursor = self.conn.cursor()
@@ -83,6 +86,7 @@ class Storage:
 
     def get_by_tag(self, tag_pattern: str):
         """Returns all entries where tag matches the regular expression."""
+        clean_pattern = self.cleanup_tag(tag_pattern)
         cursor = self.conn.cursor()
         cursor.execute('''
             SELECT DISTINCT p.url, p.title, t.timestamp 
@@ -90,7 +94,7 @@ class Storage:
             JOIN pages p ON t.page_id = p.id 
             WHERE t.tag REGEXP ?
             ORDER BY t.timestamp DESC
-        ''', (tag_pattern,))
+        ''', (clean_pattern,))
         return cursor.fetchall()
 
     def close(self):

@@ -56,6 +56,13 @@ def tag():
         return jsonify({"error": f"An error occurred: {str(e)}"}), 500
 
 
+def make_list(param):
+    # Input is a string that looks like a list.
+    clean_param = param.replace("[", "").replace("]", "").replace("'", "").replace('"', "")
+    result = clean_param.split(",")
+    return result
+
+
 def tags_from_text(text: str) -> tuple[str | None, Any]:
     # Parse with BeautifulSoup
     soup = BeautifulSoup(text, 'html.parser')
@@ -71,7 +78,7 @@ def tags_from_text(text: str) -> tuple[str | None, Any]:
     text = soup.get_text(separator=' ', strip=True)
 
     # Chunk the text to avoid overflowing context window
-    all_tags = []
+    all_tags = set()
 
     with lms.Client(LMS_SERVER) as client:
         model = client.llm.model()
@@ -83,9 +90,9 @@ def tags_from_text(text: str) -> tuple[str | None, Any]:
             print(f"Response: {len(response.content)}")
             response_chunks = response.content.strip().split("<channel|>")
             if len(response_chunks) > 1:
-                all_tags.append(response_chunks[1].strip())
+                all_tags.update(make_list(response_chunks[1].strip()))
             else:
-                all_tags.append(response.content.strip())
+                all_tags.update(make_list(response.content.strip()))
 
     # Combine results and clean up (basic deduplication)
     combined_tags = ", ".join(all_tags)
@@ -103,6 +110,7 @@ def search():
         return jsonify({"error": "Missing 'query' parameter"}), 400
 
     # Format results into a list of dictionaries
+    # TODO: remove duplicate results here.
     formatted_results = [
         {
             "url": r[0],
