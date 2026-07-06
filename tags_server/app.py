@@ -2,7 +2,6 @@ from typing import Any
 
 from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
-#import requests
 from bs4 import BeautifulSoup
 import lmstudio as lms
 from curl_cffi import requests
@@ -15,6 +14,7 @@ CORS(app)
 LMS_SERVER = "localhost:1234"
 
 PROMPT = """
+    /no_think
     Extract 8 search tags from the following text and return only the tags 
     in this format:  ["tag1", "tag2", "tag3"] : % s
 """
@@ -23,7 +23,6 @@ Storage = storage.Storage()
 @app.route('/')
 def serve():
     return send_from_directory(app.static_folder, 'index.html')
-
 
 
 @app.route('/tag', methods=['POST'])
