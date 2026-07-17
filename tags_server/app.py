@@ -1,3 +1,4 @@
+import os
 from typing import Any
 
 from flask import Flask, request, jsonify, send_from_directory
@@ -5,6 +6,7 @@ from flask_cors import CORS
 from bs4 import BeautifulSoup
 import lmstudio as lms
 from curl_cffi import requests
+from openai import OpenAI
 
 import storage
 
@@ -13,8 +15,8 @@ app = Flask(__name__, static_folder='frontend/dist', static_url_path='')
 CORS(app) 
 LMS_SERVER = "localhost:1234"
 
+SYSTEM_PROMPT = "Do not output any internal reasoning steps"
 PROMPT = """
-    /no_think
     Extract 8 search tags from the following text and return only the tags 
     in this format:  ["tag1", "tag2", "tag3"] : % s
 """
@@ -79,6 +81,18 @@ def tags_from_text(text: str) -> tuple[str | None, Any]:
     # Chunk the text to avoid overflowing context window
     all_tags = set()
 
+    if os.getenv("USE_OPENAI", "true").lower() in ("true", "1", "yes"):
+        call_llm_openai(all_tags, text)
+    else:
+        call_llm(all_tags, text)
+
+    # Combine results and clean up (basic deduplication)
+    combined_tags = ", ".join(all_tags)
+    
+    return combined_tags, title
+
+
+def call_llm(all_tags: set[Any], text: str):
     with lms.Client(LMS_SERVER) as client:
         model = client.llm.model()
         context_length = model.get_context_length()
@@ -93,10 +107,37 @@ def tags_from_text(text: str) -> tuple[str | None, Any]:
             else:
                 all_tags.update(make_list(response.content.strip()))
 
-    # Combine results and clean up (basic deduplication)
-    combined_tags = ", ".join(all_tags)
+
+def call_llm_openai(all_tags: set[Any], text: str):
+    api_key = os.getenv("OPENAI_API_KEY", "not_needed")
+    base_url = os.getenv("OPENAI_BASE_URL", "http://localhost:1234/v1")
+    model_name = os.getenv("OPENAI_MODEL", "local-model")
     
-    return combined_tags, title
+    client = OpenAI(api_key=api_key, base_url=base_url)
+    
+    chunk_size = 64 * 1014; # Make sure to configure model for this context size
+    chunks = [text[i:i + chunk_size] for i in range(0, len(text), chunk_size)]
+    
+    for chunk in chunks:
+        app.logger.info(f"Processing chunk of size {len(chunk)} via OpenAI API")
+        try:
+            response = client.chat.completions.create(
+                model=model_name,
+                messages=[
+                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "user", "content": PROMPT % chunk}
+                ]
+            )
+            content = response.choices[0].message.content
+            print(f"Response: {len(content)}")
+            response_chunks = content.strip().split("<channel|>")
+            if len(response_chunks) > 1:
+                all_tags.update(make_list(response_chunks[1].strip()))
+            else:
+                all_tags.update(make_list(content.strip()))
+        except Exception as e:
+            app.logger.error(f"Error calling OpenAI API: {e}")
+
 
 @app.route('/search', methods=['GET', 'POST'])
 def search():

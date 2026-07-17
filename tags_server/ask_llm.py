@@ -42,6 +42,7 @@ def main():
     base_url = os.getenv("OPENAI_BASE_URL", "http://localhost:1234/v1")  # Support custom endpoints (e.g., LM Studio, Ollama)
 
     print(f"Using model: {args.model} with url: {base_url}")
+    print(f"System prompt: {args.system}")
     print("-----------------")
     # Note: If base_url is specified, some local servers don't require a real API key.
     if not api_key and not base_url:
